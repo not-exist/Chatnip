@@ -23,7 +23,7 @@
     "adm-zip": "^0.6.1",
     "electron-updater": "^6.8.11",
     "hono": "^4.13.16",
-    "tar": "^8.0.3"
+    "tar": "^8.0.4"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
