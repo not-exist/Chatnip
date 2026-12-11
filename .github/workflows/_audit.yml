@@ -11,7 +11,7 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    # dependency-review-action posts its report as a pull request comment.
+    # Post a PR comment when dependency review finds issues.
     permissions:
       contents: read
       pull-requests: write
@@ -22,6 +22,7 @@ jobs:
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec  # v5.0.1
         with:
           fail-on-severity: high
+          comment-summary-in-pr: on-failure
 
   npm-audit:
     name: npm audit
