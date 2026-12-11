@@ -25,6 +25,9 @@ permissions:
 jobs:
   lint:
     name: Lint
+    permissions:
+      contents: read
+      security-events: write # Allow the called workflow to upload zizmor SARIF results.
     uses: ./.github/workflows/_lint.yml
 
   test:
@@ -52,7 +55,7 @@ jobs:
     # The called dependency-review job posts its report as a pull request comment.
     permissions:
       contents: read
-      pull-requests: write
+      pull-requests: write # Allow dependency review to comment on pull requests.
     uses: ./.github/workflows/_audit.yml
 
   # Aggregate status check. Branch protection (see docs/BRANCH_PROTECTION.md)
