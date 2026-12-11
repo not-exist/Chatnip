@@ -46,7 +46,9 @@ Click "Create" or "Save changes" at the bottom.
 | `Lint / Repository` | LF-only blobs, no case collisions | `.github/workflows/_lint.yml` |
 | `Test / <runner>` | Vitest on three OS matrices | `.github/workflows/_test.yml` |
 | `Build / Electron` | Vite + electron-vite build | `.github/workflows/_build.yml` |
-| `E2E / Linux` | Playwright Electron E2E | `.github/workflows/_e2e.yml` |
+| `E2E / ubuntu-24.04` | Playwright Electron E2E (xvfb) | `.github/workflows/_e2e.yml` |
+| `E2E / windows-2025` | Playwright Electron E2E | `.github/workflows/_e2e.yml` |
+| `E2E / macos-15` | Playwright Electron E2E | `.github/workflows/_e2e.yml` |
 | `Audit / Dependency review` | PR dependency review | `.github/workflows/_audit.yml` |
 | `Audit / npm audit` | Production dependency audit | `.github/workflows/_audit.yml` |
 

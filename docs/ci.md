@@ -7,13 +7,13 @@ branch protection should require; keep them stable.
 
 ```
 lint ──┬── test[3 OS] ──┐
-       └── build ── e2e ─┴── CI (gate, required)
-audit ────────────────┘ (PR dependency review + production dependency audit)
-package[3 OS]  (独立 workflow，仅打包相关路径 / release / 手动触发)
+       └── build ── e2e[3 OS] ─┴── CI (gate, required)
+audit ────────────────────────┘ (PR dependency review + production dependency audit)
+package[3 OS]  (仅 release / 手动触发，PR 跳过安装包构建)
 codeql         (js-ts + actions，PR/push/每周)
 ```
 
-`lint` 先跑并作为 `test`/`build` 的前置（对齐 SuperUp366 的 quality → test 结构）：lint 失败时不再消耗 Windows/macOS runner。`audit` 同样排在 gate 之前，由 gate 的 `needs` 覆盖；`CI` 仍是唯一必过检查（保持 `docs/BRANCH_PROTECTION.md` 契约）。`package`、`codeql` 是独立可见检查，不阻塞合并（发布由 release workflow 重新打包并 attest）。
+`lint` 先跑并作为 `test`/`build` 的前置（对齐 SuperUp366 的 quality → test 结构）：lint 失败时不再消耗 Windows/macOS runner。`audit` 同样排在 gate 之前，由 gate 的 `needs` 覆盖；`CI` 仍是唯一必过检查（保持 `docs/BRANCH_PROTECTION.md` 契约）。E2E 在 Ubuntu、Windows、macOS 三个平台运行并由 `CI` gate 汇总；PR 不运行独立的 Desktop 安装包构建，package 只通过手动触发或 release workflow 执行。
 
 ### Pipeline Diagram
 
@@ -40,8 +40,10 @@ GitHub 对可复用工作流的检查名格式是 `<调用方 job 名> / <被调
 | `Lint / Repository` | `_lint.yml` | LF-only + 大小写冲突 |
 | `Test / ubuntu-24.04` 等 | `_test.yml` | Vitest，3 OS |
 | `Build / Electron` | `_build.yml` | Vite + electron-vite 构建，产出 `out/` |
-| `E2E / Linux` | `_e2e.yml` | xvfb + Playwright Electron |
-| `Package / ubuntu-24.04` 等 | `desktop-build.yml` → `_package.yml` | PR 安装包冒烟 |
+| `E2E / ubuntu-24.04` | `_e2e.yml` | xvfb + Playwright Electron |
+| `E2E / windows-2025` | `_e2e.yml` | Playwright Electron |
+| `E2E / macos-15` | `_e2e.yml` | Playwright Electron |
+| `Package / ubuntu-24.04` 等 | `desktop-build.yml` → `_package.yml` | 手动或 release 安装包构建 |
 | `Audit / Dependency review` | `_audit.yml` | PR 依赖审查 |
 | `Audit / npm audit` | `_audit.yml` | 生产依赖审计 |
 | `Analyze (javascript-typescript)` / `Analyze (actions)` | `codeql.yml`（独立 workflow） | 高级 CodeQL |
@@ -50,16 +52,16 @@ GitHub 对可复用工作流的检查名格式是 `<调用方 job 名> / <被调
 
 ### 矩阵/打包/CodeQL 取舍
 
-- **3-OS packaging**：仅在 PR 路径涉及 electron/ src/ package.json 时触发（desktop-build.yml），不放进 `ci.yml`，避免 required workflow 受 path filter 影响。release 复用同一 `_package.yml` 做全平台发布。
+- **3-OS E2E**：`_e2e.yml` 在 Ubuntu、Windows、macOS 上运行；Linux 通过 xvfb 提供虚拟显示，Windows/macOS 直接运行 Playwright。
+- **3-OS packaging**：`desktop-build.yml` 仅支持手动触发，PR 跳过独立安装包构建；release 复用同一 `_package.yml` 做全平台发布。
 - **CodeQL**：高级 setup 与默认 setup 互斥，实施时先关闭默认 setup（Settings → Code security → Disable 官方 setup）；否则 CodeQL workflow 会失败/冲突。这是唯一需要仓库设置变更的步骤。
 - **Gate contract**：`CI` 检查名必须严格出现在分支保护的 required check 名单里。若 CI run 成功但 check 名不匹配，手动在 Settings → Branches 中搜索 `CI` 并选中。
 
 ### Fork PR 安全说明
 
-- `pull_request`（非 `pull_request_target`），GITHUB_TOKEN 只读；
+- `pull_request`（非 `pull_request_target`），GITHUB_TOKEN 只读；Desktop Build 不在 PR 事件上运行；
 - `audit.yml` 中的 `dependency-review-action` 仅在 `if: github.event_name == 'pull_request'` 时运行；
-- `package` workflow 有 `attest: false`；其 job 仍声明 `id-token: write` / `attestations: write`，以便 callee 权限有效；fork PR 的 package 会运行但不上传 attestation、不接触 secrets；
-- `ELECTRON_SKIP_BINARY_DOWNLOAD` 环境变量确保 fork PR 的构建不下载 Electron 二进制文件。
+- `ELECTRON_SKIP_BINARY_DOWNLOAD` 环境变量确保普通 lint/test/build 不下载 Electron 二进制文件；E2E 仅使用其所需的 Electron binary，不接触 secrets。
 
 ### 本地复现命令
 

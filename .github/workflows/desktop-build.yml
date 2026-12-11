@@ -1,22 +1,8 @@
 name: Desktop Build
 
 on:
-  pull_request:
-    paths:
-      - 'electron/**'
-      - 'src/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'electron.vite.config.ts'
-      - 'electron-builder.yml'
-      - 'resources/**'
-      - '.github/workflows/desktop-build.yml'
-      - 'scripts/**'
-      - '.github/actions/**'
-      - '.github/workflows/_package.yml'
-      - '.nvmrc'
-      - 'build/**'
-      - 'resources/**'
+  # Installer packaging is intentionally manual for PRs; CI covers the desktop
+  # runtime on all three platforms through the E2E matrix.
   workflow_dispatch:
     inputs:
       scope:
