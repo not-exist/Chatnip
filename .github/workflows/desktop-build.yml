@@ -28,14 +28,18 @@ on:
           - full
           - quick
 
+# The package job passes provenance permissions to the reusable workflow.
 permissions:
   contents: read
-  id-token: write
-  attestations: write
 
 jobs:
   package:
     name: Package
+    # _package.yml needs these permissions when attest is enabled by release jobs.
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     uses: ./.github/workflows/_package.yml
     with:
       upload_artifacts: true

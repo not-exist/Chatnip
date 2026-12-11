@@ -11,6 +11,7 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    # dependency-review-action posts its report as a pull request comment.
     permissions:
       contents: read
       pull-requests: write

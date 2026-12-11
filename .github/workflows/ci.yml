@@ -49,6 +49,7 @@ jobs:
     needs: lint
     # The dependency-review job comments on the PR, which needs
     # pull-requests: write. Grant it only on this job.
+    # The called dependency-review job posts its report as a pull request comment.
     permissions:
       contents: read
       pull-requests: write
@@ -66,8 +67,14 @@ jobs:
     steps:
       - name: Verify required jobs succeeded
         shell: bash
+        env:
+          LINT_RESULT: ${{ needs.lint.result }}
+          TEST_RESULT: ${{ needs.test.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          E2E_RESULT: ${{ needs.e2e.result }}
+          AUDIT_RESULT: ${{ needs.audit.result }}
         run: |
-          if [ "${{ needs.lint.result }}" != "success" ] || [ "${{ needs.test.result }}" != "success" ] || [ "${{ needs.build.result }}" != "success" ] || [ "${{ needs.e2e.result }}" != "success" ] || [ "${{ needs.audit.result }}" != "success" ]; then
-            echo "lint=${{ needs.lint.result }} test=${{ needs.test.result }} build=${{ needs.build.result }} e2e=${{ needs.e2e.result }} audit=${{ needs.audit.result }}"
+          if [ "$LINT_RESULT" != "success" ] || [ "$TEST_RESULT" != "success" ] || [ "$BUILD_RESULT" != "success" ] || [ "$E2E_RESULT" != "success" ] || [ "$AUDIT_RESULT" != "success" ]; then
+            echo "lint=$LINT_RESULT test=$TEST_RESULT build=$BUILD_RESULT e2e=$E2E_RESULT audit=$AUDIT_RESULT"
             exit 1
           fi
