@@ -1,0 +1,88 @@
+name: Package
+on:
+  workflow_call:
+    inputs:
+      upload_artifacts:
+        description: Upload the built installers as workflow artifacts.
+        required: false
+        type: boolean
+        default: true
+      attest:
+        description: Attach a build provenance attestation (release/dispatch only).
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write # mint the OIDC token that backs the provenance attestation
+      attestations: write # publish the attestation
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            args: --win
+          - os: macos-15
+            args: --mac --universal
+          - os: ubuntu-24.04
+            args: --linux
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/node-setup
+        with:
+          electron: 'true'
+      - name: Cache electron and electron-builder downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: |
+            ~/.cache/electron
+            ~/.cache/electron-builder
+            ~/Library/Caches/electron
+            ~/Library/Caches/electron-builder
+            ~/AppData/Local/electron/Cache
+            ~/AppData/Local/electron-builder/Cache
+          key: electron-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: electron-${{ runner.os }}-
+      - run: npm run build:electron
+      - name: Generate opencode manifest
+        run: node scripts/gen-opencode-manifest.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Package
+        shell: bash
+        env:
+          BUILDER_ARGS: ${{ matrix.args }}
+        run: npx electron-builder $BUILDER_ARGS --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Attest build provenance
+        if: ${{ inputs.attest && github.event_name != 'pull_request' }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
+        with:
+          subject-path: release/*
+      - name: Upload installers
+        if: inputs.upload_artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: chatnip-${{ matrix.os }}
+          path: |
+            release/*.exe
+            release/*.dmg
+            release/*.zip
+            release/*.AppImage
+            release/*.deb
+            release/latest*.yml
+            release/*.blockmap
+          if-no-files-found: error
+          retention-days: 14

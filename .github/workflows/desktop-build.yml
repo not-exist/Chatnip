@@ -11,58 +11,42 @@ on:
       - 'electron-builder.yml'
       - 'resources/**'
       - '.github/workflows/desktop-build.yml'
+      - 'scripts/**'
+      - '.github/actions/**'
+      - '.github/workflows/_package.yml'
+      - '.nvmrc'
+      - 'build/**'
+      - 'resources/**'
   workflow_dispatch:
+    inputs:
+      scope:
+        description: quick limits the matrix to Linux.
+        required: false
+        type: choice
+        default: full
+        options:
+          - full
+          - quick
 
 permissions:
   contents: read
+  id-token: write
+  attestations: write
 
 jobs:
-  build:
+  package:
     name: Package ${{ matrix.os }}
+    uses: ./.github/workflows/_package.yml
+    with:
+      upload_artifacts: true
+      attest: false
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: windows-latest
+          - os: windows-2025
             args: --win
-          - os: macos-latest
+          - os: macos-15
             args: --mac --universal
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             args: --linux
-    runs-on: ${{ matrix.os }}
-    env:
-      # Unsigned builds by default. See docs/SIGNING.md to enable signing later.
-      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: npm
-      - run: npm ci
-      - run: npm run build:electron
-      - name: Run Electron E2E (Ubuntu)
-        if: matrix.os == 'ubuntu-latest'
-        run: xvfb-run -a npm run test:e2e
-      - name: Generate opencode manifest
-        run: node scripts/gen-opencode-manifest.mjs
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Package
-        shell: bash
-        env:
-          BUILDER_ARGS: ${{ matrix.args }}
-        run: npx electron-builder $BUILDER_ARGS --publish never
-      - name: Upload installers
-        uses: actions/upload-artifact@v7
-        with:
-          name: chatnip-${{ matrix.os }}
-          path: |
-            release/*.exe
-            release/*.dmg
-            release/*.zip
-            release/*.AppImage
-            release/*.deb
-            release/latest*.yml
-            release/*.blockmap
-          if-no-files-found: error

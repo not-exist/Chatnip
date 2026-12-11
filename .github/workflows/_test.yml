@@ -1,0 +1,30 @@
+name: Test
+on:
+  workflow_call:
+    inputs:
+      scope:
+        description: quick limits the matrix to Linux.
+        required: false
+        type: string
+        default: full
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.scope == 'quick' && '["ubuntu-24.04"]' || '["ubuntu-24.04","windows-2025","macos-15"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/node-setup
+        with:
+          electron: 'false'
+      - run: npm test

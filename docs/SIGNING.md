@@ -2,8 +2,7 @@
 
 当前默认构建是**未签名**的：
 
-- `.github/workflows/desktop-build.yml` 设置 `CSC_IDENTITY_AUTO_DISCOVERY: 'false'`。
-- `.github/workflows/release.yml` 目前同样不注入证书。
+- `.github/workflows/_package.yml` 设置 `CSC_IDENTITY_AUTO_DISCOVERY: 'false'`（由 desktop-build.yml / release.yml 调用）。
 - 未签名产物可以安装/运行，但 Windows SmartScreen、macOS Gatekeeper 会提示风险，需要用户手动放行。
 
 ## Windows

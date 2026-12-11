@@ -5,6 +5,8 @@
 ## 通用
 
 - [ ] 安装包可下载、校验和/大小正常
+- [ ] **`SHA256SUMS.txt` 与下载文件一致（`sha256sum -c SHA256SUMS.txt` 通过）**
+- [ ] **`gh attestation verify` 验证构建 provenance 通过**
 - [ ] 安装后能从开始菜单/Applications/桌面启动
 - [ ] 首次启动进入“首次启动”向导
 - [ ] Opencode 自动下载成功；断网时显示可恢复错误

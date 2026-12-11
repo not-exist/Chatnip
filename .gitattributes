@@ -1,0 +1,19 @@
+# Normalize every text file to LF on checkout and in the repository, so that
+# Windows and macOS runs behave the same as Linux.
+* text=auto eol=lf
+
+# Windows batch files must keep CRLF or cmd.exe misparses them.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary assets must never be line-ending converted or diffed as text.
+*.png binary
+*.ico binary
+*.zip binary
+*.exe binary
+*.deb binary
+*.AppImage binary
+*.dmg binary
+*.dylib binary
+*.so binary
+*.dll binary
