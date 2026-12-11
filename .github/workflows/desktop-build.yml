@@ -35,18 +35,8 @@ permissions:
 
 jobs:
   package:
-    name: Package ${{ matrix.os }}
+    name: Package
     uses: ./.github/workflows/_package.yml
     with:
       upload_artifacts: true
       attest: false
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-2025
-            args: --win
-          - os: macos-15
-            args: --mac --universal
-          - os: ubuntu-24.04
-            args: --linux
