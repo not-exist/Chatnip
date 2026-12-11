@@ -24,9 +24,9 @@ jobs:
     # CodeQL reads sources and uploads the SARIF results to code scanning.
     permissions:
       contents: read
-      actions: read
-      packages: read
-      security-events: write
+      actions: read # Read workflow metadata for CodeQL analysis.
+      packages: read # Read packages needed for analysis.
+      security-events: write # Upload CodeQL results to code scanning.
     strategy:
       fail-fast: false
       matrix:

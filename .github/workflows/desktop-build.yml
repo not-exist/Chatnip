@@ -24,8 +24,8 @@ jobs:
     # _package.yml needs these permissions when attest is enabled by release jobs.
     permissions:
       contents: read
-      id-token: write
-      attestations: write
+      id-token: write # Allow the reusable workflow to request an OIDC token for attestations.
+      attestations: write # Allow the reusable workflow to publish build attestations.
     uses: ./.github/workflows/_package.yml
     with:
       upload_artifacts: true
