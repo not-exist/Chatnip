@@ -1,6 +1,6 @@
 # Dependabot version updates
 #
-# Docs: https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+# Docs: https://docs.github.com/code-security/dependabot/version-updates/configuration-options-for-the-dependabot.yml-file
 #
 # NOTE: `package-ecosystem` is REQUIRED and must be one of Dependabot's
 # supported identifiers (npm, github-actions, pip, docker, cargo, ...).
@@ -10,7 +10,7 @@
 #
 # This repository has exactly two dependency ecosystems to track:
 #   1. npm            -> /package.json + /package-lock.json
-#   2. github-actions -> /.github/workflows/*.yml
+#   2) github-actions -> /.github/workflows/*.yml
 
 version: 2
 updates:
@@ -25,6 +25,11 @@ updates:
       time: "09:00"
       timezone: "Asia/Shanghai"
     # Bound the PR backlog (Dependabot's default is 5).
+    open-pull-requests-limit: 5
+    # A brand-new release has not been exercised by anyone else yet. Wait for
+    # the cooldown so a same-day release is validated by CI first.
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "chore(deps)"
       prefix-development: "chore(deps-dev)"
@@ -51,7 +56,7 @@ updates:
     # first, e.g.:
     # ignore:
     #   - dependency-name: "vite"
-    #     update-types: ["version-update:semver-major"]
+    #   update-types: ["version-update:semver-major"]
 
   # ---------------------------------------------------------------------------
   # 2) GitHub Actions (CI workflow files)
@@ -63,7 +68,14 @@ updates:
       day: "monday"
       time: "09:00"
       timezone: "Asia/Shanghai"
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "ci(deps)"
     labels:
       - "dependencies"
+    groups:
+      actions-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]

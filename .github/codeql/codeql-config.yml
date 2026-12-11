@@ -1,0 +1,9 @@
+name: Chatnip CodeQL configuration
+
+paths-ignore:
+  - 'node_modules/**'
+  - 'out/**'
+  - 'dist/**'
+  - 'release/**'
+  - 'test-results/**'
+  - 'playwright-report/**'
