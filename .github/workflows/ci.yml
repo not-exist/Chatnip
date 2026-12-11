@@ -47,6 +47,11 @@ jobs:
   audit:
     name: Audit
     needs: lint
+    # The dependency-review job comments on the PR, which needs
+    # pull-requests: write. Grant it only on this job.
+    permissions:
+      contents: read
+      pull-requests: write
     uses: ./.github/workflows/_audit.yml
 
   # Aggregate status check. Branch protection (see docs/BRANCH_PROTECTION.md)
