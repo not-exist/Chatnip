@@ -54,7 +54,7 @@ GitHub 对可复用工作流的检查名格式是 `<调用方 job 名> / <被调
 
 - **3-OS E2E**：`_e2e.yml` 在 Ubuntu、Windows、macOS 上运行；Linux 通过 xvfb 提供虚拟显示，Windows/macOS 直接运行 Playwright。
 - **3-OS packaging**：`desktop-build.yml` 仅支持手动触发，PR 跳过独立安装包构建；release 复用同一 `_package.yml` 做全平台发布。
-- **CodeQL**：高级 setup 与默认 setup 互斥，实施时先关闭默认 setup（Settings → Code security → Disable 官方 setup）；否则 CodeQL workflow 会失败/冲突。这是唯一需要仓库设置变更的步骤。
+- **CodeQL**：高级 setup 与默认 setup 互斥，实施时先关闭默认 setup（Settings → Code security → Disable 官方 setup）；否则 CodeQL workflow 会失败/冲突。仓库级 Actions policy `Allow pull_request_target for Dependabot auto-merge workflow`（ID `35028`）仅允许 `enable-automerge.yml` 使用该事件；公开仓库默认会阻止 `pull_request_target`，详见 [GitHub 文档](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target)。
 - **Gate contract**：`CI` 检查名必须严格出现在分支保护的 required check 名单里。若 CI run 成功但 check 名不匹配，手动在 Settings → Branches 中搜索 `CI` 并选中。
 
 ### Dependabot 自动合并
