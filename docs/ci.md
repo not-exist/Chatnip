@@ -62,7 +62,7 @@ GitHub 对可复用工作流的检查名格式是 `<调用方 job 名> / <被调
 `enable-automerge.yml` 只负责**开启** GitHub 原生 auto-merge（`gh pr merge --auto --squash`），不轮询、不直接合并；真正的合并仍由默认分支的 required check 把关，与 Inf 用单一 `Gate` + ruleset 的契约同构。
 
 - 触发：`pull_request_target`。Dependabot PR 在普通 `pull_request` 下只拿到只读 token，无法开启 auto-merge。
-- 范围：仅 `dependabot[bot]` 创建、分支位于本仓库、带 `dependencies` 标签、非 draft 的 PR；且 `update-type` 必须是 patch/minor。major 版本保持人工审阅（Dependabot 配置也刻意不分组 major）。
+- 范围：仅 `dependabot[bot]` 创建、分支位于本仓库、带 `dependencies` 标签、非 draft 的 PR；patch、minor、major 更新全部开启 auto-merge。版本升级的风险由 required checks、strict up-to-date ruleset 和代码审查流程共同把关。
 - 前置：仓库已开启 **Allow auto-merge**；默认分支必须要求 `CI` 检查与 “Require branches to be up to date”。没有 required check 时 `--auto` 会立即合并，等于跳过 CI。当前 `main` ruleset 已要求 `CI`、`CodeQL`、`Audit / Dependency review`、`zizmor`，并开启 strict up-to-date（见 `docs/BRANCH_PROTECTION.md`）。
 - 若分支保护要求人工批准，仍需有人批准后 auto-merge 才会完成；本 workflow 不会替 Dependabot PR 批准。
 - 不要把 `Enable auto-merge` 加进 required checks：普通 PR 上该 job 会被跳过，检查会永远停在 pending。
