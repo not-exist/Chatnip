@@ -38,9 +38,9 @@ updates:
     labels:
       - "dependencies"
       - "javascript"
-    # Collapse routine, non-breaking bumps into two PRs instead of one PR per
-    # package. Major versions intentionally stay ungrouped so each breaking
-    # change is reviewed on its own.
+    # Group routine, non-breaking updates to reduce PR volume. Major updates stay
+    # ungrouped so each breaking change is tested and auto-merged independently,
+    # never bundled with unrelated dependency changes.
     groups:
       runtime:
         dependency-type: "production"
