@@ -1,7 +1,7 @@
 name: Enable auto-merge
 
 # Dependabot auto-merge: turn on GitHub's native auto-merge, never merge directly.
-# The merge itself is decided by the default branch rules: once the required `CI`
+# The merge itself is decided by the default branch rules: once every required
 # check is green (and the branch is up to date), GitHub performs the squash merge.
 # This mirrors not-exist/Inf's CI contract — one stable gate check plus a ruleset
 # does the enforcement, so no job here has to poll or re-implement it.
@@ -48,16 +48,7 @@ jobs:
       contents: write # Allow `gh pr merge --auto` to land the squash merge.
       pull-requests: write # Read the PR and enable auto-merge on it.
     steps:
-      - name: Fetch Dependabot metadata
-        id: metadata
-        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98  # v3.1.0
-
-      - name: Enable auto-merge for patch and minor updates
-        # Major bumps stay open for a human: Dependabot leaves them ungrouped on
-        # purpose so a breaking change is reviewed on its own.
-        if: >-
-          steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
-          steps.metadata.outputs.update-type == 'version-update:semver-minor'
+      - name: Enable auto-merge for every Dependabot update
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
