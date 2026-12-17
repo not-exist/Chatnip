@@ -62,12 +62,11 @@ Click "Create" or "Save changes" at the bottom.
 
 ## Dependabot Auto-merge
 
-`.github/workflows/enable-automerge.yml` enables GitHub's native auto-merge for patch and minor Dependabot PRs. It does not bypass this protection: it only calls `gh pr merge --auto`, so the rules above decide when the merge happens.
+`.github/workflows/enable-automerge.yml` enables GitHub's native squash auto-merge for every eligible Dependabot update, including major-version updates. It does not bypass this protection: it only calls `gh pr merge --auto`, so the rules above decide when the merge happens.
 
 - Keep the `CI`, `CodeQL`, `Audit / Dependency review`, and `zizmor` checks listed in the live ruleset.
 - Keep strict up-to-date enabled so auto-merge cannot land a stale branch.
-- Major-version Dependabot PRs are skipped and remain manual.
-- Do **not** add `Enable auto-merge` to required checks: the job is skipped for non-Dependabot PRs, so that check would stay pending forever.
+- **Do not** add `Enable auto-merge` to required checks: the job is skipped for non-Dependabot PRs, so that check would stay pending forever.
 
 ## Verification
 1. Create a test PR with a failing check
