@@ -17,7 +17,7 @@ Enforcement is a repository **ruleset** named `main` on the default branch (crea
 - "Require branches to be up to date before merging" is on (`strict_required_status_checks_policy`).
 - Branch deletion and force pushes are blocked.
 - Repository admins may bypass, matching Inf's ruleset.
-- No human review is required, so patch/minor Dependabot PRs can complete auto-merge once the checks are green. If a review requirement is added later, a human must approve first.
+- No human review is required, so all eligible Dependabot PRs (including major updates) can complete auto-merge once the checks are green. If a review requirement is added later, a human must approve first.
 
 The repository Actions policy `Allow pull_request_target for Dependabot auto-merge workflow` (ID `35028`) allows only `.github/workflows/enable-automerge.yml` to use `pull_request_target`. This narrow exception is required because GitHub blocks that event by default for public repositories. The workflow does not checkout or execute pull-request code.
 
