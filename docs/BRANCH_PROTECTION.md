@@ -3,6 +3,31 @@
 ## Overview
 This document explains how to configure GitHub branch protection to require CI checks to pass before merging pull requests.
 
+## Live Configuration (repository ruleset)
+
+Enforcement is a repository **ruleset** named `main` on the default branch (created 2026-12-17), not classic branch protection. It requires:
+
+| Required check | App | Source |
+|---|---|---|
+| `CI` | GitHub Actions | `.github/workflows/ci.yml` (fan-in gate) |
+| `CodeQL` | GitHub Advanced Security | `.github/workflows/codeql.yml` |
+| `Audit / Dependency review` | GitHub Actions | `.github/workflows/_audit.yml` |
+| `zizmor` | GitHub Advanced Security | `.github/workflows/_lint.yml` (zizmor-action) |
+
+- "Require branches to be up to date before merging" is on (`strict_required_status_checks_policy`).
+- Branch deletion and force pushes are blocked.
+- Repository admins may bypass, matching Inf's ruleset.
+- No human review is required, so patch/minor Dependabot PRs can complete auto-merge once the checks are green. If a review requirement is added later, a human must approve first.
+
+Inspect it with:
+
+```bash
+gh api repos/not-exist/Chatnip/rulesets
+gh api repos/not-exist/Chatnip/rulesets/29802653
+```
+
+The classic branch-protection steps below are the equivalent UI recipe; keep them only as a fallback if the ruleset is ever replaced.
+
 ## Prerequisites
 - Repository admin access
 - At least one successful CI run on the `master` branch (to populate check names)
@@ -31,6 +56,16 @@ Enter: `master`
 
 ### 5. Save Changes
 Click "Create" or "Save changes" at the bottom.
+
+## Dependabot Auto-merge
+
+`.github/workflows/enable-automerge.yml` enables GitHub's native auto-merge for patch and minor Dependabot PRs. It does not bypass this protection: it only calls `gh pr merge --auto`, so the rules above decide when the merge happens.
+
+- Keep `CI` in the required checks list. Without a required check, `--auto` merges immediately and skips CI.
+- Keep **Require branches to be up to date before merging** enabled so auto-merge cannot land on a stale base.
+- With **Require approvals: 1**, a human still has to approve the PR; the workflow deliberately does not approve Dependabot PRs.
+- Major-version Dependabot PRs are skipped and remain manual.
+- Do **not** add `Enable auto-merge` to the required checks: the job is skipped for non-Dependabot PRs, so that check would stay pending forever.
 
 ## Verification
 1. Create a test PR with a failing check
