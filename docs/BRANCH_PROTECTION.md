@@ -3,12 +3,40 @@
 ## Overview
 This document explains how to configure GitHub branch protection to require CI checks to pass before merging pull requests.
 
+## Live Configuration (repository ruleset)
+
+Enforcement is a repository **ruleset** named `main` on the default branch (created 2026-12-17), not classic branch protection. It requires:
+
+| Required check | App | Source |
+|---|---|---|
+| `CI` | GitHub Actions | `.github/workflows/ci.yml` (fan-in gate) |
+| `CodeQL` | GitHub Advanced Security | `.github/workflows/codeql.yml` |
+| `Audit / Dependency review` | GitHub Actions | `.github/workflows/_audit.yml` |
+| `zizmor` | GitHub Advanced Security | `.github/workflows/_lint.yml` (zizmor-action) |
+
+- "Require branches to be up to date before merging" is on (`strict_required_status_checks_policy`).
+- Branch deletion and force pushes are blocked.
+- Repository admins may bypass, matching Inf's ruleset.
+- No human review is required, so patch/minor Dependabot PRs can complete auto-merge once the checks are green. If a review requirement is added later, a human must approve first.
+
+The repository Actions policy `Allow pull_request_target for Dependabot auto-merge workflow` (ID `35028`) allows only `.github/workflows/enable-automerge.yml` to use `pull_request_target`. This narrow exception is required because GitHub blocks that event by default for public repositories. The workflow does not checkout or execute pull-request code.
+
+Inspect it with:
+
+```bash
+gh api repos/not-exist/Chatnip/rulesets
+gh api repos/not-exist/Chatnip/rulesets/29802653
+gh api repos/not-exist/Chatnip/actions/policies/35028
+```
+
+The classic branch-protection steps below are the equivalent UI recipe; keep them only as a fallback if the ruleset is ever replaced.
+
 ## Prerequisites
 - Repository admin access
 - At least one successful CI run on the `master` branch (to populate check names)
 - GitHub Advanced Security **default CodeQL setup must be disabled** before enabling the advanced `codeql.yml` workflow (the two setups are mutually exclusive).
 
-## Step-by-Step Setup
+These classic branch-protection settings are a fallback reference only; the live enforcement is the repository ruleset described above.
 
 ### 1. Navigate to Branch Protection Settings
 Go to: **Settings → Branches → Add branch protection rule**
@@ -31,6 +59,15 @@ Enter: `master`
 
 ### 5. Save Changes
 Click "Create" or "Save changes" at the bottom.
+
+## Dependabot Auto-merge
+
+`.github/workflows/enable-automerge.yml` enables GitHub's native auto-merge for patch and minor Dependabot PRs. It does not bypass this protection: it only calls `gh pr merge --auto`, so the rules above decide when the merge happens.
+
+- Keep the `CI`, `CodeQL`, `Audit / Dependency review`, and `zizmor` checks listed in the live ruleset.
+- Keep strict up-to-date enabled so auto-merge cannot land a stale branch.
+- Major-version Dependabot PRs are skipped and remain manual.
+- Do **not** add `Enable auto-merge` to required checks: the job is skipped for non-Dependabot PRs, so that check would stay pending forever.
 
 ## Verification
 1. Create a test PR with a failing check

@@ -1,0 +1,73 @@
+name: Enable auto-merge
+
+# Dependabot auto-merge: turn on GitHub's native auto-merge, never merge directly.
+# The merge itself is decided by the default branch rules: once the required `CI`
+# check is green (and the branch is up to date), GitHub performs the squash merge.
+# This mirrors not-exist/Inf's CI contract — one stable gate check plus a ruleset
+# does the enforcement, so no job here has to poll or re-implement it.
+#
+# Security boundary: `pull_request_target` runs this file from the default branch
+# and gives it a write token. The workflow deliberately does not check out the PR,
+# does not execute any PR code, and only reads PR metadata / calls the auto-merge
+# API through `gh`. Do not add actions/checkout here.
+#
+# Prerequisites (repository settings, not in this file):
+#   1. Settings -> General -> Allow auto-merge is enabled (it is on for this repo).
+#   2. The default branch ruleset / branch protection requires the `CI` check and
+#      "Require branches to be up to date". Without a required check, `--auto`
+#      merges immediately and skips CI.
+#   3. If "Require approvals" is enabled, a human must approve the PR; this
+#      workflow intentionally does not approve Dependabot PRs for you.
+
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - labeled
+      - ready_for_review
+
+permissions: {}
+
+concurrency:
+  group: enable-automerge-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  dependabot:
+    name: Enable auto-merge
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(github.event.pull_request.labels.*.name, 'dependencies') &&
+      github.event.pull_request.draft == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # Allow `gh pr merge --auto` to land the squash merge.
+      pull-requests: write # Read the PR and enable auto-merge on it.
+    steps:
+      - name: Fetch Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98  # v3.1.0
+
+      - name: Enable auto-merge for patch and minor updates
+        # Major bumps stay open for a human: Dependabot leaves them ungrouped on
+        # purpose so a breaking change is reviewed on its own.
+        if: >-
+          steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-minor'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          set -euo pipefail
+          # `synchronize` fires repeatedly; enabling an already-enabled
+          # auto-merge would fail, so this check keeps the job idempotent.
+          if [ "$(gh pr view "$PR_URL" --json autoMergeRequest --jq '.autoMergeRequest != null')" = "true" ]; then
+            echo "Auto-merge is already enabled; nothing to do."
+            exit 0
+          fi
+          gh pr merge "$PR_URL" --auto --squash

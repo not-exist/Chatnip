@@ -54,12 +54,22 @@ GitHub 对可复用工作流的检查名格式是 `<调用方 job 名> / <被调
 
 - **3-OS E2E**：`_e2e.yml` 在 Ubuntu、Windows、macOS 上运行；Linux 通过 xvfb 提供虚拟显示，Windows/macOS 直接运行 Playwright。
 - **3-OS packaging**：`desktop-build.yml` 仅支持手动触发，PR 跳过独立安装包构建；release 复用同一 `_package.yml` 做全平台发布。
-- **CodeQL**：高级 setup 与默认 setup 互斥，实施时先关闭默认 setup（Settings → Code security → Disable 官方 setup）；否则 CodeQL workflow 会失败/冲突。这是唯一需要仓库设置变更的步骤。
+- **CodeQL**：高级 setup 与默认 setup 互斥，实施时先关闭默认 setup（Settings → Code security → Disable 官方 setup）；否则 CodeQL workflow 会失败/冲突。仓库级 Actions policy `Allow pull_request_target for Dependabot auto-merge workflow`（ID `35028`）仅允许 `enable-automerge.yml` 使用该事件；公开仓库默认会阻止 `pull_request_target`，详见 [GitHub 文档](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target)。
 - **Gate contract**：`CI` 检查名必须严格出现在分支保护的 required check 名单里。若 CI run 成功但 check 名不匹配，手动在 Settings → Branches 中搜索 `CI` 并选中。
+
+### Dependabot 自动合并
+
+`enable-automerge.yml` 只负责**开启** GitHub 原生 auto-merge（`gh pr merge --auto --squash`），不轮询、不直接合并；真正的合并仍由默认分支的 required check 把关，与 Inf 用单一 `Gate` + ruleset 的契约同构。
+
+- 触发：`pull_request_target`。Dependabot PR 在普通 `pull_request` 下只拿到只读 token，无法开启 auto-merge。
+- 范围：仅 `dependabot[bot]` 创建、分支位于本仓库、带 `dependencies` 标签、非 draft 的 PR；且 `update-type` 必须是 patch/minor。major 版本保持人工审阅（Dependabot 配置也刻意不分组 major）。
+- 前置：仓库已开启 **Allow auto-merge**；默认分支必须要求 `CI` 检查与 “Require branches to be up to date”。没有 required check 时 `--auto` 会立即合并，等于跳过 CI。当前 `main` ruleset 已要求 `CI`、`CodeQL`、`Audit / Dependency review`、`zizmor`，并开启 strict up-to-date（见 `docs/BRANCH_PROTECTION.md`）。
+- 若分支保护要求人工批准，仍需有人批准后 auto-merge 才会完成；本 workflow 不会替 Dependabot PR 批准。
+- 不要把 `Enable auto-merge` 加进 required checks：普通 PR 上该 job 会被跳过，检查会永远停在 pending。
 
 ### Fork PR 安全说明
 
-- `pull_request`（非 `pull_request_target`），GITHUB_TOKEN 只读；Desktop Build 不在 PR 事件上运行；
+- 普通 PR 使用 `pull_request`，GITHUB_TOKEN 只读；唯一例外是 `enable-automerge.yml` 的 `pull_request_target`：它不 checkout、不执行 PR 代码，只读取 Dependabot PR 元数据并调用 auto-merge API，并在触发行就地说明并豁免 zizmor 的 `dangerous-triggers`；Desktop Build 不在 PR 事件上运行；
 - `audit.yml` 中的 `dependency-review-action` 仅在 `if: github.event_name == 'pull_request'` 时运行；
 - `ELECTRON_SKIP_BINARY_DOWNLOAD` 环境变量确保普通 lint/test/build 不下载 Electron 二进制文件；E2E 仅使用其所需的 Electron binary，不接触 secrets。
 
