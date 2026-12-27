@@ -1,6 +1,6 @@
 import { app, BrowserWindow, session, shell } from 'electron'
-import { writeFileSync } from 'node:fs'
 import { applySessionSecurity, buildWebPreferences, isAllowedNavigation } from './security'
+import { resolveSmokePath, writeSmokeFile } from './smoke'
 
 export interface MainWindowOptions {
   preload: string
@@ -42,8 +42,8 @@ export function createMainWindow(options: MainWindowOptions): BrowserWindow {
     win.webContents.once('did-finish-load', () => {
       setTimeout(async () => {
         const image = await win.webContents.capturePage()
-        writeFileSync(
-          process.env.CHATNIP_SMOKE_OUT || '/tmp/chatnip-electron.png',
+        writeSmokeFile(
+          resolveSmokePath(process.env.CHATNIP_SMOKE_OUT, 'chatnip-electron.png'),
           image.toPNG(),
         )
         app.quit()

@@ -1,7 +1,6 @@
 import { app, BrowserWindow, safeStorage } from 'electron'
 import electronUpdater from 'electron-updater'
 import { randomBytes } from 'node:crypto'
-import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { registerAppProtocol, registerAppScheme } from './protocol'
 import { createAppPaths, ensureAppPaths, migrateLegacyData, resolveUserDataDir } from './paths'
@@ -10,6 +9,7 @@ import { OpencodeService } from './services/opencode/manager'
 import { QqService } from './services/qq/manager'
 import { registerIpc } from './ipc'
 import { createMainWindow } from './window'
+import { resolveSmokePath, writeSmokeFile } from './smoke'
 
 registerAppScheme()
 app.setName('Chatnip')
@@ -81,10 +81,9 @@ app.whenReady().then(async () => {
   registerAppProtocol(rendererDir)
 
   if (process.env.CHATNIP_SMOKE === '1') {
-    writeFileSync(
-      process.env.CHATNIP_SMOKE_RUNTIME || '/tmp/chatnip-smoke-runtime.json',
+    writeSmokeFile(
+      resolveSmokePath(process.env.CHATNIP_SMOKE_RUNTIME, 'chatnip-smoke-runtime.json'),
       JSON.stringify({ apiBase: `http://127.0.0.1:${server.port}`, token }),
-      'utf-8',
     )
   }
 
