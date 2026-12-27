@@ -2,7 +2,7 @@ name: Desktop Build
 
 on:
   # Installer packaging is intentionally manual for PRs; CI covers the desktop
-  # runtime on all three platforms through the E2E matrix.
+  # runtime on Ubuntu and Windows through the E2E matrix.
   workflow_dispatch:
     inputs:
       scope:
