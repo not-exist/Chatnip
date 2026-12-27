@@ -6,20 +6,20 @@ branch protection should require; keep them stable.
 ## Pipeline
 
 ```
-lint ──┬── test[3 OS] ──┐
-       └── build ── e2e[3 OS] ─┴── CI (gate, required)
+lint ──┬── test[2 OS] ──┐
+       └── build ── e2e[2 OS] ─┴── CI (gate, required)
 audit ────────────────────────┘ (PR dependency review + production dependency audit)
 package[3 OS]  (仅 release / 手动触发，PR 跳过安装包构建)
 codeql         (js-ts + actions，PR/push/每周)
 ```
 
-`lint` 先跑并作为 `test`/`build` 的前置（对齐 SuperUp366 的 quality → test 结构）：lint 失败时不再消耗 Windows/macOS runner。`audit` 同样排在 gate 之前，由 gate 的 `needs` 覆盖；`CI` 仍是唯一必过检查（保持 `docs/BRANCH_PROTECTION.md` 契约）。E2E 在 Ubuntu、Windows、macOS 三个平台运行并由 `CI` gate 汇总；PR 不运行独立的 Desktop 安装包构建，package 只通过手动触发或 release workflow 执行。
+`lint` 先跑并作为 `test`/`build` 的前置（对齐 SuperUp366 的 quality → test 结构）：lint 失败时不再消耗后续 runner。`audit` 同样排在 gate 之前，由 gate 的 `needs` 覆盖；`CI` 仍是唯一必过检查（保持 `docs/BRANCH_PROTECTION.md` 契约）。测试与 E2E 仅在 Ubuntu、Windows 两个平台运行并由 `CI` gate 汇总，macOS 不运行测试或 E2E；PR 不运行独立的 Desktop 安装包构建，package 只通过手动触发或 release workflow 执行，并保留 macOS 安装包构建。
 
 ### Pipeline Diagram
 
 ```text
 graph LR
-    A[lint] -->|must pass| B[test (3 OS)]
+    A[lint] -->|must pass| B[test (2 OS)]
     B -->|must pass| C[build]
     C -->|must pass| D[e2e]
     D -->|must pass| E[CI gate]
@@ -38,11 +38,10 @@ GitHub 对可复用工作流的检查名格式是 `<调用方 job 名> / <被调
 | `Lint / Code` | `_lint.yml` | ESLint + 两个 tsc |
 | `Lint / Workflows` | `_lint.yml` | actionlint + zizmor |
 | `Lint / Repository` | `_lint.yml` | LF-only + 大小写冲突 |
-| `Test / ubuntu-24.04` 等 | `_test.yml` | Vitest，3 OS |
+| `Test / ubuntu-24.04` 等 | `_test.yml` | Vitest，2 OS（Ubuntu、Windows） |
 | `Build / Electron` | `_build.yml` | Vite + electron-vite 构建，产出 `out/` |
 | `E2E / ubuntu-24.04` | `_e2e.yml` | xvfb + Playwright Electron |
 | `E2E / windows-2025` | `_e2e.yml` | Playwright Electron |
-| `E2E / macos-15` | `_e2e.yml` | Playwright Electron |
 | `Package / ubuntu-24.04` 等 | `desktop-build.yml` → `_package.yml` | 手动或 release 安装包构建 |
 | `Audit / Dependency review` | `_audit.yml` | PR 依赖审查 |
 | `Audit / npm audit` | `_audit.yml` | 生产依赖审计 |
@@ -52,7 +51,7 @@ GitHub 对可复用工作流的检查名格式是 `<调用方 job 名> / <被调
 
 ### 矩阵/打包/CodeQL 取舍
 
-- **3-OS E2E**：`_e2e.yml` 在 Ubuntu、Windows、macOS 上运行；Linux 通过 xvfb 提供虚拟显示，Windows/macOS 直接运行 Playwright。
+- **2-OS E2E**：`_e2e.yml` 在 Ubuntu、Windows 上运行；Linux 通过 xvfb 提供虚拟显示，Windows 直接运行 Playwright。macOS 不加入测试或 E2E 矩阵。
 - **3-OS packaging**：`desktop-build.yml` 仅支持手动触发，PR 跳过独立安装包构建；release 复用同一 `_package.yml` 做全平台发布。
 - **CodeQL**：高级 setup 与默认 setup 互斥，实施时先关闭默认 setup（Settings → Code security → Disable 官方 setup）；否则 CodeQL workflow 会失败/冲突。仓库级 Actions policy `Allow pull_request_target for Dependabot auto-merge workflow`（ID `35028`）仅允许 `enable-automerge.yml` 使用该事件；公开仓库默认会阻止 `pull_request_target`，详见 [GitHub 文档](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target)。
 - **Gate contract**：`CI` 检查名必须严格出现在分支保护的 required check 名单里。若 CI run 成功但 check 名不匹配，手动在 Settings → Branches 中搜索 `CI` 并选中。

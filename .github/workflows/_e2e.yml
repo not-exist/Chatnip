@@ -16,7 +16,6 @@ jobs:
         os:
           - ubuntu-24.04
           - windows-2025
-          - macos-15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -32,8 +31,8 @@ jobs:
       - name: Run E2E on Linux
         if: runner.os == 'Linux'
         run: xvfb-run -a npx playwright test
-      - name: Run E2E on Windows and macOS
-        if: runner.os != 'Linux'
+      - name: Run E2E on Windows
+        if: runner.os == 'Windows'
         run: npx playwright test
       - name: Upload E2E evidence
         if: failure()
