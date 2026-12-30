@@ -11,7 +11,7 @@ export default defineConfig({
     plugins: [externalizeDepsPlugin()],
     build: {
       rollupOptions: {
-        input: { index: resolve(__dirname, 'electron/main/index.ts') },
+        input: { index: resolve(import.meta.dirname, 'electron/main/index.ts') },
       },
     },
   },
@@ -19,7 +19,7 @@ export default defineConfig({
     plugins: [externalizeDepsPlugin()],
     build: {
       rollupOptions: {
-        input: { index: resolve(__dirname, 'electron/preload/index.ts') },
+        input: { index: resolve(import.meta.dirname, 'electron/preload/index.ts') },
         output: {
           format: 'cjs',
           entryFileNames: '[name].cjs',
@@ -28,18 +28,17 @@ export default defineConfig({
     },
   },
   renderer: {
-    root: __dirname,
+    root: import.meta.dirname,
     resolve: {
       alias: {
-        '@': resolve(__dirname, 'src'),
+        '@': resolve(import.meta.dirname, 'src'),
       },
     },
     plugins: [react()],
     build: {
       outDir: 'out/renderer',
-      minify: 'esbuild',
       rollupOptions: {
-        input: resolve(__dirname, 'index.html'),
+        input: resolve(import.meta.dirname, 'index.html'),
       },
     },
     server: {
