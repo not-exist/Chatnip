@@ -6,7 +6,7 @@ import { spawn, execSync, type ChildProcess } from 'child_process'
 import net from 'net'
 import type { IncomingMessage, ServerResponse } from 'http'
 
-const NAPCAT_CONFIG_PATH = path.resolve(__dirname, 'napcat-target.json')
+const NAPCAT_CONFIG_PATH = path.resolve(import.meta.dirname, 'napcat-target.json')
 const CHAT_HISTORY_DIR = path.join(
   process.env.LOCALAPPDATA || path.join(process.env.USERPROFILE || '', 'AppData', 'Local'),
   'chatnip',
@@ -148,7 +148,7 @@ function chatnipPlugin() {
 
       function doSpawn() {
         opencodeProc = spawn('npx', ['opencode', 'serve'], {
-          cwd: path.resolve(__dirname),
+          cwd: path.resolve(import.meta.dirname),
           shell: true,
           windowsHide: true,
           stdio: 'pipe',
@@ -493,7 +493,7 @@ export default defineConfig({
   plugins: [react(), chatnipPlugin()],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.resolve(import.meta.dirname, './src'),
     },
   },
   server: {
